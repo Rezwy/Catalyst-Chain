@@ -1,0 +1,2105 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rantai Katalis | Prototype Simulator</title>
+
+    <style>
+        /* Zero Dependency CSS Reset & Variables */
+        :root {
+            --brand-winning: #e11d48;
+            /* Red */
+            --brand-learning: #2563eb;
+            /* Blue */
+            --brand-helping: #059669;
+            /* Green */
+            --brand-communicating: #ea580c;
+            /* Orange */
+            --bg-color: #f8fafc;
+            --surface-color: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #cbd5e1;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --header-bg: #1e293b;
+            --header-text: #f1f5f9;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #e2e8f0;
+            color: var(--text-main);
+            -webkit-tap-highlight-color: transparent;
+            font-size: 16px;
+            line-height: 1.5;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            /* Jangan 'center', agar di mobile bisa scroll dari atas */
+            min-height: 100vh;
+        }
+
+        /* SVG Icon Utility */
+        .icon {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+            flex-shrink: 0;
+        }
+
+        .icon-sm {
+            width: 16px;
+            height: 16px;
+        }
+
+        .icon-lg {
+            width: 32px;
+            height: 32px;
+        }
+
+        .icon-xl {
+            width: 64px;
+            height: 64px;
+        }
+
+        /* Main Container */
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            /* Memenuhi layar penuh di seluler */
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            /* overflow: hidden; -> HAPUS baris ini, ini yang memotong kontenmu! */
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        @media (min-width: 481px) {
+            body {
+                align-items: center;
+                /* Kembali ke tengah untuk desktop */
+                padding: 20px 0;
+                /* Beri jarak atas-bawah */
+            }
+
+            .app-container {
+                min-height: 850px;
+                height: 850px;
+                border-radius: 24px;
+                overflow: hidden;
+                /* Kembalikan overflow di desktop agar melengkung rapi */
+            }
+        }
+
+        /* Header */
+        header {
+            background-color: var(--header-bg);
+            color: var(--header-text);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 50;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-box {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--header-bg);
+        }
+
+        .app-title {
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .app-subtitle {
+            font-size: 12px;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .lang-toggle {
+            display: flex;
+            background: #0f172a;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #334155;
+        }
+
+        .lang-btn {
+            background: none;
+            border: none;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 8px 12px;
+            cursor: pointer;
+            min-height: 40px;
+            min-width: 48px;
+        }
+
+        .lang-btn.active {
+            background: var(--brand-learning);
+            color: white;
+        }
+
+        .score-box {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 4px 12px;
+            text-align: right;
+        }
+
+        .score-label {
+            font-size: 10px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .score-value {
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--success-color);
+            line-height: 1;
+        }
+
+        /* Screens */
+        /* Tambahkan ini ke properti .screen yang ada */
+        .screen {
+            flex: 1;
+            overflow-y: auto;
+            /* Memastikan konten panjang bisa di-scroll secara mandiri */
+            padding: 16px;
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+            padding-bottom: 32px;
+            /* Memberikan ruang napas di bawah agar konten terakhir tidak tertutup layar HP */
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--surface-color);
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Scenario Deck */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .section-subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .badge {
+            font-size: 12px;
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 99px;
+            background: #e2e8f0;
+            color: var(--text-muted);
+        }
+
+        .filters {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+        }
+
+        .filter-btn {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            min-height: 48px;
+        }
+
+        .filter-btn.active {
+            background: var(--header-bg);
+            color: white;
+            border-color: var(--header-bg);
+        }
+
+        .scenario-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .scenario-item {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            min-height: 72px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            transition: border-color 0.2s;
+        }
+
+        .scenario-item:active {
+            background: #f1f5f9;
+        }
+
+        .scenario-item.done {
+            background: #ecfdf5;
+            border-color: #6ee7b7;
+        }
+
+        .scenario-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .scenario-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f1f5f9;
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .scenario-item.done .scenario-icon {
+            background: #d1fae5;
+            color: var(--success-color);
+            border-color: #6ee7b7;
+        }
+
+        .scenario-details h4 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-top: 4px;
+        }
+
+        .cat-badge {
+            font-size: 11px;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .cat-winning {
+            background: #fee2e2;
+            color: var(--brand-winning);
+            border: 1px solid #fca5a5;
+        }
+
+        .cat-learning {
+            background: #dbeafe;
+            color: var(--brand-learning);
+            border: 1px solid #93c5fd;
+        }
+
+        .cat-helping {
+            background: #d1fae5;
+            color: var(--brand-helping);
+            border: 1px solid #6ee7b7;
+        }
+
+        .cat-communicating {
+            background: #ffedd5;
+            color: var(--brand-communicating);
+            border: 1px solid #fdba74;
+        }
+
+        /* Decision Screen */
+        .btn-text {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            min-height: 48px;
+        }
+
+        .problem-text {
+            font-size: 18px;
+            line-height: 1.5;
+            color: var(--text-main);
+            font-weight: 500;
+            background: #f1f5f9;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            margin-top: 12px;
+        }
+
+        .timer-module {
+            background: var(--header-bg);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: white;
+            margin: 8px 0;
+        }
+
+        .timer-display {
+            font-family: monospace;
+            font-size: 32px;
+            font-weight: 900;
+            color: var(--success-color);
+            background: #0f172a;
+            padding: 8px 16px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+        }
+
+        .timer-info h5 {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .timer-info p {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .timer-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .timer-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-play {
+            background: #059669;
+            color: white;
+        }
+
+        .btn-pause {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .btn-reset {
+            background: #334155;
+            color: white;
+        }
+
+        .decision-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .btn-decision {
+            background: var(--surface-color);
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            text-align: left;
+            min-height: 72px;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .btn-decision:active {
+            transform: scale(0.98);
+        }
+
+        .btn-decision.opt-winning {
+            border-left-color: var(--brand-winning);
+            border-left-width: 6px;
+        }
+
+        .btn-decision.opt-learning {
+            border-left-color: var(--brand-learning);
+            border-left-width: 6px;
+        }
+
+        .btn-decision.opt-helping {
+            border-left-color: var(--brand-helping);
+            border-left-width: 6px;
+        }
+
+        .btn-decision.opt-communicating {
+            border-left-color: var(--brand-communicating);
+            border-left-width: 6px;
+        }
+
+        .dec-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .opt-winning .dec-icon {
+            background: #fee2e2;
+            color: var(--brand-winning);
+        }
+
+        .opt-learning .dec-icon {
+            background: #dbeafe;
+            color: var(--brand-learning);
+        }
+
+        .opt-helping .dec-icon {
+            background: #d1fae5;
+            color: var(--brand-helping);
+        }
+
+        .opt-communicating .dec-icon {
+            background: #ffedd5;
+            color: var(--brand-communicating);
+        }
+
+        .dec-text {
+            flex: 1;
+            padding: 0 12px;
+        }
+
+        .dec-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .dec-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        /* Feedback Screen */
+        .feedback-banner {
+            text-align: center;
+            padding: 24px 16px;
+            border-radius: 16px;
+            border: 2px solid;
+            animation: popIn 0.3s ease-out;
+        }
+
+        .feedback-optimal {
+            background: #ecfdf5;
+            border-color: #34d399;
+        }
+
+        .feedback-acceptable {
+            background: #fffbeb;
+            border-color: #fbbf24;
+        }
+
+        .feedback-suboptimal {
+            background: #fef2f2;
+            border-color: #f87171;
+        }
+
+        .feedback-icon-lg {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+        }
+
+        .feedback-optimal .feedback-icon-lg {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .feedback-acceptable .feedback-icon-lg {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .feedback-suboptimal .feedback-icon-lg {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .feedback-rating {
+            font-size: 20px;
+            font-weight: 900;
+            margin-bottom: 8px;
+        }
+
+        .feedback-optimal .feedback-rating {
+            color: #065f46;
+        }
+
+        .feedback-acceptable .feedback-rating {
+            color: #92400e;
+        }
+
+        .feedback-suboptimal .feedback-rating {
+            color: #991b1b;
+        }
+
+        .feedback-pts {
+            font-size: 24px;
+            font-weight: 900;
+            padding: 4px 16px;
+            border-radius: 99px;
+            display: inline-block;
+        }
+
+        .feedback-optimal .feedback-pts {
+            background: #10b981;
+            color: white;
+        }
+
+        .feedback-acceptable .feedback-pts {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .feedback-suboptimal .feedback-pts {
+            background: #ef4444;
+            color: white;
+        }
+
+        .impact-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .impact-box {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .impact-box-title {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .impact-box-text {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+            line-height: 1.3;
+        }
+
+        .btn-primary {
+            background: var(--header-bg);
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            width: 100%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            min-height: 56px;
+        }
+
+        .btn-secondary {
+            background: var(--surface-color);
+            color: var(--text-main);
+            font-size: 16px;
+            font-weight: 700;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            width: 100%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            min-height: 56px;
+        }
+
+        /* Debrief Dashboard */
+        .summary-card {
+            background: var(--header-bg);
+            color: white;
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .summary-val {
+            font-size: 36px;
+            font-weight: 900;
+            color: var(--success-color);
+            line-height: 1;
+        }
+
+        .summary-label {
+            font-size: 14px;
+            color: #94a3b8;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .chart-container {
+            padding: 16px 0;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 12px;
+        }
+
+        .bar-label {
+            width: 40px;
+            text-align: center;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .bar-track {
+            flex: 1;
+            background: #e2e8f0;
+            height: 24px;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            transition: width 0.5s ease-out;
+            display: flex;
+            align-items: center;
+            padding-left: 8px;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .bar-winning {
+            background: var(--brand-winning);
+        }
+
+        .bar-learning {
+            background: var(--brand-learning);
+        }
+
+        .bar-helping {
+            background: var(--brand-helping);
+        }
+
+        .bar-communicating {
+            background: var(--brand-communicating);
+        }
+
+        .reflection-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .reflection-item {
+            background: #fef3c7;
+            border: 1px solid #fde68a;
+            padding: 16px;
+            border-radius: 12px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .reflection-item .icon {
+            color: #d97706;
+            flex-shrink: 0;
+        }
+
+        .reflection-item p {
+            font-size: 15px;
+            color: #92400e;
+            font-weight: 600;
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0.95);
+                opacity: 0.5;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* Scanner Viewfinder & Mockup */
+        .scanner-card {
+            background: #0f172a;
+            border: 2px solid #334155;
+            border-radius: 20px;
+            padding: 20px;
+            color: white;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .viewfinder {
+            position: relative;
+            width: 100%;
+            height: 180px;
+            background: #020617;
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid #1e293b;
+            margin: 12px 0;
+        }
+
+        .scan-beam {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, var(--success-color), transparent);
+            box-shadow: 0 0 15px var(--success-color);
+            animation: scanAnimation 2s infinite ease-in-out;
+        }
+
+        @keyframes scanAnimation {
+            0% {
+                top: 5%;
+                opacity: 0.2;
+            }
+
+            50% {
+                top: 90%;
+                opacity: 1;
+            }
+
+            100% {
+                top: 5%;
+                opacity: 0.2;
+            }
+        }
+
+        .corner-bracket {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border-color: var(--success-color);
+            border-style: solid;
+        }
+
+        .corner-tl {
+            top: 12px;
+            left: 12px;
+            border-width: 3px 0 0 3px;
+            border-top-left-radius: 6px;
+        }
+
+        .corner-tr {
+            top: 12px;
+            right: 12px;
+            border-width: 3px 3px 0 0;
+            border-top-right-radius: 6px;
+        }
+
+        .corner-bl {
+            bottom: 12px;
+            left: 12px;
+            border-width: 0 0 3px 3px;
+            border-bottom-left-radius: 6px;
+        }
+
+        .corner-br {
+            bottom: 12px;
+            right: 12px;
+            border-width: 0 3px 3px 0;
+            border-bottom-right-radius: 6px;
+        }
+
+        .scanner-input-container {
+            display: flex;
+            flex-wrap: wrap;
+            /* Izinkan tombol turun ke baris baru jika layar terlalu sempit */
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .scanner-input {
+            flex: 1;
+            min-width: 180px;
+            background: #1e293b;
+            border: 2px solid #334155;
+            color: white;
+            padding: 14px 16px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            font-family: monospace;
+            letter-spacing: 1px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .scanner-input:focus {
+            border-color: var(--brand-learning);
+        }
+
+        .scanner-btn {
+            background: var(--brand-learning);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 0 20px;
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+            min-height: 52px;
+        }
+
+        .scanner-chips-title {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 14px;
+            margin-bottom: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .scanner-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .chip-btn {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #cbd5e1;
+            font-size: 12px;
+            font-weight: 700;
+            font-family: monospace;
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            min-height: 36px;
+            display: flex;
+            align-items: center;
+        }
+
+        .chip-btn:hover,
+        .chip-btn:active {
+            background: var(--brand-learning);
+            color: white;
+            border-color: var(--brand-learning);
+        }
+
+        .scan-error {
+            background: #450a0a;
+            border: 1px solid #991b1b;
+            color: #fca5a5;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 10px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* SVG Definitions Container */
+        .svg-defs {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- SVG Icons Definitions (No external FontAwesome needed) -->
+    <svg class="svg-defs">
+        <defs>
+            <symbol id="icon-atom" viewBox="0 0 24 24">
+                <path
+                    d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z" />
+            </symbol>
+            <symbol id="icon-pin" viewBox="0 0 24 24">
+                <path
+                    d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+            </symbol>
+            <symbol id="icon-trophy" viewBox="0 0 24 24">
+                <path
+                    d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z" />
+            </symbol>
+            <symbol id="icon-book" viewBox="0 0 24 24">
+                <path
+                    d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z" />
+            </symbol>
+            <symbol id="icon-hands" viewBox="0 0 24 24">
+                <path
+                    d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm4.24 16L12 15.45 7.77 18l1.12-4.81-3.73-3.23 4.92-.42L12 5l1.92 4.53 4.92.42-3.73 3.23L16.23 18z" />
+            </symbol>
+            <symbol id="icon-chat" viewBox="0 0 24 24">
+                <path
+                    d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z" />
+            </symbol>
+            <symbol id="icon-check" viewBox="0 0 24 24">
+                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+            </symbol>
+            <symbol id="icon-warn" viewBox="0 0 24 24">
+                <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" />
+            </symbol>
+            <symbol id="icon-cross" viewBox="0 0 24 24">
+                <path
+                    d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+            </symbol>
+            <symbol id="icon-arrow-left" viewBox="0 0 24 24">
+                <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
+            </symbol>
+            <symbol id="icon-arrow-right" viewBox="0 0 24 24">
+                <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z" />
+            </symbol>
+            <symbol id="icon-play" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+            </symbol>
+            <symbol id="icon-pause" viewBox="0 0 24 24">
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+            </symbol>
+            <symbol id="icon-reset" viewBox="0 0 24 24">
+                <path
+                    d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+            </symbol>
+            <symbol id="icon-bulb" viewBox="0 0 24 24">
+                <path
+                    d="M9 21c0 .5.4 1 1 1h4c.6 0 1-.5 1-1v-1H9v1zm3-19C8.1 2 5 5.1 5 9c0 2.4 1.2 4.5 3 5.7V17c0 .5.4 1 1 1h6c.6 0 1-.5 1-1v-2.3c1.8-1.3 3-3.4 3-5.7 0-3.9-3.1-7-7-7z" />
+            </symbol>
+            <symbol id="icon-factory" viewBox="0 0 24 24">
+                <path d="M22 22H2V10l7-3v2l5-2v3h3l1-8h4v12z" />
+            </symbol>
+            <symbol id="icon-chart" viewBox="0 0 24 24">
+                <path
+                    d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z" />
+            </symbol>
+            <symbol id="icon-qr" viewBox="0 0 24 24">
+                <path
+                    d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-3 0h2v3h-2v-3zm3 3h3v5h-3v-5zm-6 2h3v3h-3v-3zm3 3h3v2h-3v-2z" />
+            </symbol>
+        </defs>
+    </svg>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="header-left">
+                <div class="logo-box">
+                    <svg class="icon icon-lg" style="color: var(--brand-learning)">
+                        <use href="#icon-atom"></use>
+                    </svg>
+                </div>
+                <div>
+                    <div class="app-title" data-i18n="appTitle">Rantai Katalis</div>
+                    <div class="app-subtitle">
+                        <svg class="icon icon-sm" style="color: var(--success-color)">
+                            <use href="#icon-pin"></use>
+                        </svg>
+                        <span data-i18n="shiftLocation">Ghana Pilot Plant • Shift A</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="lang-toggle">
+                    <button class="lang-btn active" onclick="setLang('ID')">ID</button>
+                    <button class="lang-btn" onclick="setLang('EN')">EN</button>
+                </div>
+                <div class="score-box" onclick="showScreen('debrief')" style="cursor: pointer;">
+                    <div class="score-label" data-i18n="synergyScore">Sinergi</div>
+                    <div class="score-value" id="header-score">0</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- SCREEN 1: HYBRID QR SCANNER & DECK -->
+        <div id="screen-scan" class="screen active">
+            <!-- MAIN HYBRID SCANNER MOCKUP -->
+            <div class="scanner-card">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <svg class="icon" style="color: var(--success-color)">
+                            <use href="#icon-qr"></use>
+                        </svg>
+                        <h3 style="font-size: 18px; font-weight: 800;" data-i18n="scanCardTitle">Pindai Kartu Skenario
+                        </h3>
+                    </div>
+                    <span
+                        style="font-size: 11px; background: #059669; color: white; padding: 2px 8px; border-radius: 99px; font-weight: 700;"
+                        data-i18n="hybridMode">Modul Hibrida</span>
+                </div>
+
+                <div class="viewfinder">
+                    <div class="scan-beam"></div>
+                    <div class="corner-bracket corner-tl"></div>
+                    <div class="corner-bracket corner-tr"></div>
+                    <div class="corner-bracket corner-bl"></div>
+                    <div class="corner-bracket corner-br"></div>
+
+                    <svg class="icon icon-xl" style="color: #334155; opacity: 0.8; margin-bottom: 8px;">
+                        <use href="#icon-qr"></use>
+                    </svg>
+                    <p style="font-size: 13px; color: #94a3b8; font-weight: 600; text-align: center; padding: 0 16px;"
+                        data-i18n="scanInstruction">Arahkan kamera ke QR Code di belakang kartu fisik</p>
+                </div>
+
+                <!-- SCANNER SIMULATION INPUT -->
+                <div>
+                    <label style="font-size: 12px; color: #cbd5e1; font-weight: 700; display: block;"
+                        data-i18n="simScannerLabel">Simulasi Pemindai: Masukkan kode kartu (Contoh: WIN-01)</label>
+                    <div class="scanner-input-container">
+                        <input type="text" id="scan-code-input" class="scanner-input" placeholder="WIN-01"
+                            data-i18n-ph="simScannerPlaceholder" onkeypress="if(event.key==='Enter') executeScan()" />
+                        <button class="scanner-btn" onclick="executeScan()">
+                            <span data-i18n="btnScan">Pindai</span>
+                            <svg class="icon">
+                                <use href="#icon-arrow-right"></use>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div id="scan-error-msg" class="scan-error">
+                        <svg class="icon icon-sm">
+                            <use href="#icon-warn"></use>
+                        </svg>
+                        <span id="scan-error-text">Kode tidak ditemukan!</span>
+                    </div>
+
+                    <div class="scanner-chips-title" data-i18n="quickScan">Ketuk Cepat Kartu Fisik (Simulasi):</div>
+                    <div class="scanner-chips">
+                        <button class="chip-btn" onclick="quickScan('WIN-01')">WIN-01</button>
+                        <button class="chip-btn" onclick="quickScan('WIN-02')">WIN-02</button>
+                        <button class="chip-btn" onclick="quickScan('LEA-01')">LEA-01</button>
+                        <button class="chip-btn" onclick="quickScan('LEA-02')">LEA-02</button>
+                        <button class="chip-btn" onclick="quickScan('HEL-01')">HEL-01</button>
+                        <button class="chip-btn" onclick="quickScan('HEL-02')">HEL-02</button>
+                        <button class="chip-btn" onclick="quickScan('COM-01')">COM-01</button>
+                        <button class="chip-btn" onclick="quickScan('COM-02')">COM-02</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECONDARY MANUAL DECK CATALOG -->
+            <div style="margin-top: 8px;">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title" data-i18n="scenarioDeck">Dek Skenario</h2>
+                        <p class="section-subtitle" data-i18n="selectScenario">Katalog kartu skenario fisik</p>
+                    </div>
+                    <div class="badge" id="completed-badge">0/8 <span data-i18n="completed">Selesai</span></div>
+                </div>
+
+                <div class="filters">
+                    <button class="filter-btn active" onclick="filterDeck('all')" data-i18n="all">Semua</button>
+                    <button class="filter-btn" onclick="filterDeck('winning')">🔴 Winning</button>
+                    <button class="filter-btn" onclick="filterDeck('learning')">🔵 Learning</button>
+                    <button class="filter-btn" onclick="filterDeck('helping')">🟢 Helping</button>
+                    <button class="filter-btn" onclick="filterDeck('communicating')">🟠 Comms</button>
+                </div>
+
+                <div class="scenario-grid" id="scenarios-grid">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: DECISION -->
+        <div id="screen-decision" class="screen">
+            <div>
+                <button class="btn-text" onclick="showScreen('scan')">
+                    <svg class="icon">
+                        <use href="#icon-arrow-left"></use>
+                    </svg>
+                    <span data-i18n="backToDeck">Kembali</span>
+                </button>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div id="active-card-category" class="cat-badge"></div>
+                    <span id="active-card-code"
+                        style="font-family: monospace; font-weight: bold; color: var(--text-muted); font-size: 14px;"></span>
+                </div>
+                <h2 id="active-card-title" style="font-size: 24px; font-weight: 800; margin-top: 8px;"></h2>
+                <div class="problem-text" id="active-card-problem"></div>
+            </div>
+
+            <!-- STOPWATCH TIMER (Count Up, No Anxiety) -->
+            <div class="timer-module">
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <div class="timer-display" id="timer-display">00:00</div>
+                    <div class="timer-info">
+                        <h5 data-i18n="timeTracker">Waktu Diskusi</h5>
+                        <p data-i18n="timerHelp">Fasilitator: Lacak waktu diskusi</p>
+                    </div>
+                </div>
+                <div class="timer-controls">
+                    <button class="timer-btn btn-play" id="timer-play-btn" onclick="toggleTimer()">
+                        <svg class="icon" id="timer-icon">
+                            <use href="#icon-play"></use>
+                        </svg>
+                    </button>
+                    <button class="timer-btn btn-reset" onclick="resetTimer()" title="Reset">
+                        <svg class="icon">
+                            <use href="#icon-reset"></use>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <div class="section-header">
+                    <h3 class="section-title" data-i18n="decisionTitle">Pilih Taktik Tim:</h3>
+                    <p class="section-subtitle" data-i18n="decisionHelp">Ketuk salah satu nilai</p>
+                </div>
+                <div class="decision-buttons">
+                    <button class="btn-decision opt-winning" onclick="submitDecision('winning')">
+                        <div class="dec-icon"><svg class="icon icon-lg">
+                                <use href="#icon-trophy"></use>
+                            </svg></div>
+                        <div class="dec-text">
+                            <div class="dec-title" data-i18n="valWin">Winning</div>
+                            <div class="dec-desc" data-i18n="valWinDesc">Tindakan Fokus & Target</div>
+                        </div>
+                        <svg class="icon" style="color: var(--border-color)">
+                            <use href="#icon-arrow-right"></use>
+                        </svg>
+                    </button>
+                    <button class="btn-decision opt-learning" onclick="submitDecision('learning')">
+                        <div class="dec-icon"><svg class="icon icon-lg">
+                                <use href="#icon-book"></use>
+                            </svg></div>
+                        <div class="dec-text">
+                            <div class="dec-title" data-i18n="valLearn">Learning</div>
+                            <div class="dec-desc" data-i18n="valLearnDesc">Evaluasi & Feedback</div>
+                        </div>
+                        <svg class="icon" style="color: var(--border-color)">
+                            <use href="#icon-arrow-right"></use>
+                        </svg>
+                    </button>
+                    <button class="btn-decision opt-helping" onclick="submitDecision('helping')">
+                        <div class="dec-icon"><svg class="icon icon-lg">
+                                <use href="#icon-hands"></use>
+                            </svg></div>
+                        <div class="dec-text">
+                            <div class="dec-title" data-i18n="valHelp">Helping</div>
+                            <div class="dec-desc" data-i18n="valHelpDesc">Kolaborasi & Bantuan</div>
+                        </div>
+                        <svg class="icon" style="color: var(--border-color)">
+                            <use href="#icon-arrow-right"></use>
+                        </svg>
+                    </button>
+                    <button class="btn-decision opt-communicating" onclick="submitDecision('communicating')">
+                        <div class="dec-icon"><svg class="icon icon-lg">
+                                <use href="#icon-chat"></use>
+                            </svg></div>
+                        <div class="dec-text">
+                            <div class="dec-title" data-i18n="valCom">Communicating</div>
+                            <div class="dec-desc" data-i18n="valComDesc">Respon Bijak & Komunikasi</div>
+                        </div>
+                        <svg class="icon" style="color: var(--border-color)">
+                            <use href="#icon-arrow-right"></use>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: FEEDBACK -->
+        <div id="screen-feedback" class="screen">
+            <div id="feedback-banner" class="feedback-banner feedback-optimal">
+                <div class="feedback-icon-lg" id="feedback-icon">
+                    <svg class="icon icon-xl">
+                        <use href="#icon-check"></use>
+                    </svg>
+                </div>
+                <div class="feedback-rating" id="feedback-rating-label">Pilihan Optimal</div>
+                <div class="feedback-pts" id="feedback-pts-badge">+15</div>
+            </div>
+
+            <div class="card">
+                <div class="impact-grid">
+                    <div class="impact-box">
+                        <div class="impact-box-title">
+                            <svg class="icon icon-sm" style="vertical-align: middle; margin-right: 4px;">
+                                <use href="#icon-factory"></use>
+                            </svg>
+                            <span data-i18n="factoryImpact">Dampak Pabrik</span>
+                        </div>
+                        <div class="impact-box-text" id="feedback-impact-factory"></div>
+                    </div>
+                    <div class="impact-box">
+                        <div class="impact-box-title">
+                            <svg class="icon icon-sm" style="vertical-align: middle; margin-right: 4px;">
+                                <use href="#icon-hands"></use>
+                            </svg>
+                            <span data-i18n="cultureImpact">Dampak Budaya</span>
+                        </div>
+                        <div class="impact-box-text" id="feedback-impact-culture"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: auto; display: flex; flex-direction: column; gap: 12px;">
+                <button class="btn-primary" onclick="showScreen('scan')">
+                    <span data-i18n="nextScenario">Lanjut Skenario</span>
+                    <svg class="icon">
+                        <use href="#icon-arrow-right"></use>
+                    </svg>
+                </button>
+                <button class="btn-secondary" onclick="showScreen('debrief')">
+                    <svg class="icon">
+                        <use href="#icon-chart"></use>
+                    </svg>
+                    <span data-i18n="viewDebrief">Lihat Laporan</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 4: DEBRIEF DASHBOARD -->
+        <div id="screen-debrief" class="screen">
+            <div class="section-header" style="margin-bottom: 0;">
+                <div>
+                    <h2 class="section-title" data-i18n="dashboardTitle">Dashboard Fasilitator</h2>
+                    <p class="section-subtitle" data-i18n="dashboardSubtitle">Ringkasan & Refleksi</p>
+                </div>
+                <button class="btn-text" onclick="showScreen('scan')">
+                    <svg class="icon">
+                        <use href="#icon-arrow-left"></use>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="summary-card">
+                <div>
+                    <div class="summary-label" data-i18n="totalSynergy">Total Sinergi Tim</div>
+                    <div class="summary-val" id="debrief-total-score">0 <span data-i18n="pts"
+                            style="font-size: 20px;">Poin</span></div>
+                </div>
+                <svg class="icon icon-xl" style="color: rgba(255,255,255,0.2);">
+                    <use href="#icon-chart"></use>
+                </svg>
+            </div>
+
+            <div class="card">
+                <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 12px;" data-i18n="balanceChart">
+                    Keseimbangan Nilai Inti</h3>
+                <div class="chart-container" id="bar-chart-container">
+                    <!-- Pure CSS Bars -->
+                    <div class="bar-row">
+                        <div class="bar-label"><svg class="icon" style="color: var(--brand-winning)">
+                                <use href="#icon-trophy"></use>
+                            </svg></div>
+                        <div class="bar-track">
+                            <div class="bar-fill bar-winning" id="bar-winning" style="width: 0%">0</div>
+                        </div>
+                    </div>
+                    <div class="bar-row">
+                        <div class="bar-label"><svg class="icon" style="color: var(--brand-learning)">
+                                <use href="#icon-book"></use>
+                            </svg></div>
+                        <div class="bar-track">
+                            <div class="bar-fill bar-learning" id="bar-learning" style="width: 0%">0</div>
+                        </div>
+                    </div>
+                    <div class="bar-row">
+                        <div class="bar-label"><svg class="icon" style="color: var(--brand-helping)">
+                                <use href="#icon-hands"></use>
+                            </svg></div>
+                        <div class="bar-track">
+                            <div class="bar-fill bar-helping" id="bar-helping" style="width: 0%">0</div>
+                        </div>
+                    </div>
+                    <div class="bar-row">
+                        <div class="bar-label"><svg class="icon" style="color: var(--brand-communicating)">
+                                <use href="#icon-chat"></use>
+                            </svg></div>
+                        <div class="bar-track">
+                            <div class="bar-fill bar-communicating" id="bar-communicating" style="width: 0%">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="background: #fffbeb; border-color: #fde68a;">
+                <h3
+                    style="font-size: 16px; font-weight: 700; margin-bottom: 12px; color: #b45309; display: flex; align-items: center; gap: 8px;">
+                    <svg class="icon">
+                        <use href="#icon-bulb"></use>
+                    </svg> <span data-i18n="reflection">Pertanyaan Refleksi</span>
+                </h3>
+                <div class="reflection-list" id="debrief-questions-list">
+                    <!-- Dynamic -->
+                </div>
+            </div>
+
+            <div style="margin-top: auto; display: flex; flex-direction: column; gap: 12px; padding-top: 16px;">
+                <button class="btn-primary" onclick="showScreen('scan')">
+                    <svg class="icon">
+                        <use href="#icon-play"></use>
+                    </svg> <span data-i18n="playAgain">Main Lagi</span>
+                </button>
+                <button class="btn-secondary" onclick="resetFullSession()">
+                    <svg class="icon">
+                        <use href="#icon-reset"></use>
+                    </svg> <span data-i18n="resetSession">Reset Seluruh Sesi</span>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. MULTILINGUAL DICTIONARY ---
+        const i18n = {
+            ID: {
+                appTitle: "Rantai Katalis",
+                shiftLocation: "Ghana Pilot Plant • Shift A",
+                synergyScore: "Sinergi",
+                scanCardTitle: "Pindai Kartu Skenario",
+                hybridMode: "Modul Hibrida",
+                scanInstruction: "Arahkan kamera ke QR Code di belakang kartu cetak fisik",
+                simScannerLabel: "Simulasi Pemindai: Masukkan kode kartu (Contoh: WIN-01)",
+                simScannerPlaceholder: "Contoh: WIN-01",
+                btnScan: "Pindai",
+                quickScan: "Ketuk Cepat Kartu Fisik (Simulasi):",
+                invalidCodeMsg: "Kode kartu tidak valid! Gunakan format seperti WIN-01, LEA-01, HEL-01, COM-01",
+                scenarioDeck: "Dek Skenario",
+                selectScenario: "Katalog kartu skenario fisik",
+                completed: "Selesai",
+                all: "Semua",
+                backToDeck: "Kembali",
+                focus: "Fokus Utama:",
+                timeTracker: "Waktu Diskusi",
+                timerHelp: "Fasilitator: Lacak waktu diskusi",
+                decisionTitle: "Pilih Taktik Tim:",
+                decisionHelp: "Ketuk salah satu nilai",
+                valWin: "Winning",
+                valWinDesc: "Tindakan Fokus & Target",
+                valLearn: "Learning",
+                valLearnDesc: "Evaluasi & Feedback",
+                valHelp: "Helping",
+                valHelpDesc: "Kolaborasi & Bantuan",
+                valCom: "Communicating",
+                valComDesc: "Respon Bijak & Komunikasi",
+                factoryImpact: "Dampak Pabrik",
+                cultureImpact: "Dampak Budaya",
+                nextScenario: "Lanjut Skenario",
+                viewDebrief: "Lihat Laporan",
+                dashboardTitle: "Dashboard Fasilitator",
+                dashboardSubtitle: "Ringkasan & Refleksi",
+                totalSynergy: "Total Sinergi Tim",
+                pts: "Poin",
+                balanceChart: "Keseimbangan Nilai Inti",
+                reflection: "Pertanyaan Refleksi",
+                playAgain: "Main Lagi",
+                resetSession: "Reset Seluruh Sesi",
+                optimal: "Pilihan Optimal",
+                acceptable: "Pilihan Cukup",
+                suboptimal: "Kurang Tepat",
+                q1: "Tim kita sangat fokus pada target (Winning). Apakah kita lupa belajar dari masalah?",
+                q2: "Saat memilih Helping, apakah rekan yang dibantu merasa dihargai?",
+                q3: "Mengapa Communicating belum dipilih? Apakah masalah kita berawal dari miskomunikasi?",
+                q4: "Dari simulasi ini, masalah mana yang paling sering terjadi di shift kita?",
+                q5: "Apa satu tindakan spesifik yang akan kita ubah di shift besok?",
+                emptyReflection: "Selesaikan minimal 1 skenario untuk melihat panduan diskusi."
+            },
+            EN: {
+                appTitle: "Catalyst Chain",
+                shiftLocation: "Ghana Pilot Plant • Shift A",
+                synergyScore: "Synergy",
+                scanCardTitle: "Scan Scenario Card",
+                hybridMode: "Hybrid Module",
+                scanInstruction: "Point camera at the QR code on physical card",
+                simScannerLabel: "Scanner Simulation: Enter card code (e.g. WIN-01)",
+                simScannerPlaceholder: "e.g. WIN-01",
+                btnScan: "Scan",
+                quickScan: "Quick Tap Physical Card (Simulation):",
+                invalidCodeMsg: "Invalid card code! Use format like WIN-01, LEA-01, HEL-01, COM-01",
+                scenarioDeck: "Scenario Deck",
+                selectScenario: "Physical scenario card catalog",
+                completed: "Done",
+                all: "All",
+                backToDeck: "Back",
+                focus: "Core Focus:",
+                timeTracker: "Discussion Time",
+                timerHelp: "Facilitator: Track elapsed time",
+                decisionTitle: "Select Team Tactic:",
+                decisionHelp: "Tap one core value",
+                valWin: "Winning",
+                valWinDesc: "Target-focused Action",
+                valLearn: "Learning",
+                valLearnDesc: "Evaluation & Feedback",
+                valHelp: "Helping",
+                valHelpDesc: "Collaboration & Support",
+                valCom: "Communicating",
+                valComDesc: "Wise Communication",
+                factoryImpact: "Factory Impact",
+                cultureImpact: "Culture Impact",
+                nextScenario: "Next Scenario",
+                viewDebrief: "View Report",
+                dashboardTitle: "Facilitator Dashboard",
+                dashboardSubtitle: "Summary & Reflection",
+                totalSynergy: "Total Synergy",
+                pts: "Pts",
+                balanceChart: "Core Values Balance",
+                reflection: "Reflection Questions",
+                playAgain: "Play Again",
+                resetSession: "Reset Full Session",
+                optimal: "Great Choice",
+                acceptable: "OK Choice",
+                suboptimal: "Try Again",
+                q1: "We are highly target-focused (Winning). Are we making space to learn from mistakes?",
+                q2: "When choosing Helping, did the assisted team feel respected?",
+                q3: "Why haven't we picked Communicating? Are our problems rooted in miscommunication?",
+                q4: "From this simulation, which issue happens most often on our shift?",
+                q5: "What is one specific action we will change on our next shift?",
+                emptyReflection: "Complete at least 1 scenario to generate discussion questions."
+            }
+        };
+
+        // --- 2. BILINGUAL SCENARIO DATABASE ---
+        const SCENARIOS = [
+            {
+                id: 'WIN-01', category: 'winning',
+                ID: {
+                    title: 'Mesin Macet',
+                    problem: 'Mesin Lini 2 macet 3x minggu ini. Target harian terancam turun 40%.',
+                    choices: {
+                        winning: { rating: 'optimal', points: 15, factory: 'Produksi 105%.', culture: 'Kerja cepat.' },
+                        learning: { rating: 'acceptable', points: 8, factory: 'Target turun 25%.', culture: 'Dapat data.' },
+                        helping: { rating: 'acceptable', points: 6, factory: 'Kerja manual lambat.', culture: 'Bantu teman.' },
+                        communicating: { rating: 'suboptimal', points: 4, factory: 'Mesin mati 2 jam.', culture: 'Cuma chat.' }
+                    }
+                },
+                EN: {
+                    title: 'Machine Jam',
+                    problem: 'Line 2 machine jammed 3 times this week. Daily target risks dropping by 40%.',
+                    choices: {
+                        winning: { rating: 'optimal', points: 15, factory: 'Production at 105%.', culture: 'Fast action.' },
+                        learning: { rating: 'acceptable', points: 8, factory: 'Target down 25%.', culture: 'Data logged.' },
+                        helping: { rating: 'acceptable', points: 6, factory: 'Manual slow work.', culture: 'Helping hands.' },
+                        communicating: { rating: 'suboptimal', points: 4, factory: 'Machine off for 2h.', culture: 'Just texting.' }
+                    }
+                }
+            },
+            {
+                id: 'WIN-02', category: 'winning',
+                ID: {
+                    title: 'Bahan Baku Telat',
+                    problem: 'Truk bahan utama telat 3 jam. Pabrik terancam berhenti.',
+                    choices: {
+                        winning: { rating: 'optimal', points: 15, factory: 'Pabrik tetap jalan.', culture: 'Gesit.' },
+                        learning: { rating: 'acceptable', points: 8, factory: 'Pabrik mati 3 jam.', culture: 'Rapat vendor.' },
+                        helping: { rating: 'acceptable', points: 7, factory: 'Dapat bahan parsial.', culture: 'Jemput bola.' },
+                        communicating: { rating: 'suboptimal', points: 5, factory: 'Target turun 30%.', culture: 'Pasrah.' }
+                    }
+                },
+                EN: {
+                    title: 'Late Materials',
+                    problem: 'Main material truck is 3 hours late. Factory might stop completely.',
+                    choices: {
+                        winning: { rating: 'optimal', points: 15, factory: 'Factory running.', culture: 'Agile.' },
+                        learning: { rating: 'acceptable', points: 8, factory: 'Factory off for 3h.', culture: 'Vendor meeting.' },
+                        helping: { rating: 'acceptable', points: 7, factory: 'Partial materials.', culture: 'Went to pick up.' },
+                        communicating: { rating: 'suboptimal', points: 5, factory: 'Target down 30%.', culture: 'Gave up.' }
+                    }
+                }
+            },
+            {
+                id: 'LEA-01', category: 'learning',
+                ID: {
+                    title: 'Operator Ragu',
+                    problem: 'Operator baru ragu mengatur kalibrasi mesin tapi takut bertanya.',
+                    choices: {
+                        learning: { rating: 'optimal', points: 15, factory: 'Kerja presisi.', culture: 'Ruang aman.' },
+                        winning: { rating: 'acceptable', points: 7, factory: 'Cepat selesai.', culture: 'Staf tak belajar.' },
+                        helping: { rating: 'acceptable', points: 8, factory: 'Bebas salah.', culture: 'Kurang edukasi.' },
+                        communicating: { rating: 'suboptimal', points: 4, factory: 'Salah berulang.', culture: 'Bikin takut.' }
+                    }
+                },
+                EN: {
+                    title: 'Hesitant Operator',
+                    problem: 'A new operator looks hesitant calibrating the machine but is afraid to ask.',
+                    choices: {
+                        learning: { rating: 'optimal', points: 15, factory: 'Precise work.', culture: 'Safe space.' },
+                        winning: { rating: 'acceptable', points: 7, factory: 'Done fast.', culture: 'Staff learned nothing.' },
+                        helping: { rating: 'acceptable', points: 8, factory: 'No errors.', culture: 'Lack of education.' },
+                        communicating: { rating: 'suboptimal', points: 4, factory: 'Errors repeat.', culture: 'Causes fear.' }
+                    }
+                }
+            },
+            {
+                id: 'LEA-02', category: 'learning',
+                ID: {
+                    title: 'Uji QC Gagal',
+                    problem: 'Satu produk gagal uji kualitas. Hasil kerja 4 jam berisiko dibuang.',
+                    choices: {
+                        learning: { rating: 'optimal', points: 15, factory: 'SOP diperbaiki.', culture: 'Budaya belajar.' },
+                        winning: { rating: 'acceptable', points: 7, factory: 'Kualitas rusak.', culture: 'Korban standar.' },
+                        helping: { rating: 'acceptable', points: 6, factory: 'Cepat bersih.', culture: 'Tanpa refleksi.' },
+                        communicating: { rating: 'suboptimal', points: 5, factory: 'Waktu habis.', culture: 'Saling tuduh.' }
+                    }
+                },
+                EN: {
+                    title: 'QC Test Failed',
+                    problem: 'One product batch failed quality check. 4 hours of work might be dumped.',
+                    choices: {
+                        learning: { rating: 'optimal', points: 15, factory: 'SOP fixed.', culture: 'Learning culture.' },
+                        winning: { rating: 'acceptable', points: 7, factory: 'Quality dropped.', culture: 'Compromised.' },
+                        helping: { rating: 'acceptable', points: 6, factory: 'Cleaned fast.', culture: 'No reflection.' },
+                        communicating: { rating: 'suboptimal', points: 5, factory: 'Time wasted.', culture: 'Blaming others.' }
+                    }
+                }
+            },
+            {
+                id: 'HEL-01', category: 'helping',
+                ID: {
+                    title: 'Kurang Orang',
+                    problem: 'Dua pekerja malam absen. Area bongkar muat sangat kewalahan.',
+                    choices: {
+                        helping: { rating: 'optimal', points: 15, factory: 'Tepat waktu.', culture: 'Empati tim.' },
+                        winning: { rating: 'acceptable', points: 8, factory: 'Target capai.', culture: 'Staf kelelahan.' },
+                        learning: { rating: 'acceptable', points: 6, factory: 'Staf pingsan.', culture: 'Terlalu kaku.' },
+                        communicating: { rating: 'suboptimal', points: 5, factory: 'Telat 4 jam.', culture: 'Diam saja.' }
+                    }
+                },
+                EN: {
+                    title: 'Short Staffed',
+                    problem: 'Two night workers are absent. The loading area is severely overwhelmed.',
+                    choices: {
+                        helping: { rating: 'optimal', points: 15, factory: 'On time.', culture: 'Team empathy.' },
+                        winning: { rating: 'acceptable', points: 8, factory: 'Target met.', culture: 'Staff burned out.' },
+                        learning: { rating: 'acceptable', points: 6, factory: 'Staff fainted.', culture: 'Too rigid.' },
+                        communicating: { rating: 'suboptimal', points: 5, factory: 'Late by 4h.', culture: 'No action.' }
+                    }
+                }
+            },
+            {
+                id: 'HEL-02', category: 'helping',
+                ID: {
+                    title: 'Kendala Bahasa',
+                    problem: 'Kontraktor lokal tak paham instruksi keselamatan berbahasa Inggris.',
+                    choices: {
+                        helping: { rating: 'optimal', points: 15, factory: 'Aman 100%.', culture: 'Rangkul lokal.' },
+                        communicating: { rating: 'acceptable', points: 9, factory: 'Paham 60%.', culture: 'Pakai aplikasi.' },
+                        winning: { rating: 'acceptable', points: 6, factory: 'Risiko K3 tinggi.', culture: 'Abaikan aman.' },
+                        learning: { rating: 'suboptimal', points: 5, factory: 'Proyek mandek.', culture: 'Tak peduli.' }
+                    }
+                },
+                EN: {
+                    title: 'Language Barrier',
+                    problem: 'Local contractors do not understand the English safety instructions.',
+                    choices: {
+                        helping: { rating: 'optimal', points: 15, factory: '100% safe.', culture: 'Inclusive.' },
+                        communicating: { rating: 'acceptable', points: 9, factory: '60% understood.', culture: 'Used app.' },
+                        winning: { rating: 'acceptable', points: 6, factory: 'High safety risk.', culture: 'Ignored safety.' },
+                        learning: { rating: 'suboptimal', points: 5, factory: 'Project stalled.', culture: 'Uncaring.' }
+                    }
+                }
+            },
+            {
+                id: 'COM-01', category: 'communicating',
+                ID: {
+                    title: 'Serah Terima Buruk',
+                    problem: 'Bahan sering hilang saat ganti shift karena laporan cuma ditulis singkat.',
+                    choices: {
+                        communicating: { rating: 'optimal', points: 15, factory: 'Stok akurat.', culture: 'Jelas.' },
+                        winning: { rating: 'acceptable', points: 8, factory: 'Staf tertekan.', culture: 'Toksik.' },
+                        learning: { rating: 'acceptable', points: 7, factory: 'Barang hilang.', culture: 'Lambat.' },
+                        helping: { rating: 'acceptable', points: 6, factory: 'Data kacau.', culture: 'Tutupi salah.' }
+                    }
+                },
+                EN: {
+                    title: 'Poor Handover',
+                    problem: 'Materials often go missing during shift changes due to brief written logs.',
+                    choices: {
+                        communicating: { rating: 'optimal', points: 15, factory: 'Accurate stock.', culture: 'Clear.' },
+                        winning: { rating: 'acceptable', points: 8, factory: 'Stressed staff.', culture: 'Toxic.' },
+                        learning: { rating: 'acceptable', points: 7, factory: 'Items lost.', culture: 'Too slow.' },
+                        helping: { rating: 'acceptable', points: 6, factory: 'Messy data.', culture: 'Hiding faults.' }
+                    }
+                }
+            },
+            {
+                id: 'COM-02', category: 'communicating',
+                ID: {
+                    title: 'Vendor Marah',
+                    problem: 'Vendor lokal marah di area bongkar muat karena antre telat 2 jam.',
+                    choices: {
+                        communicating: { rating: 'optimal', points: 15, factory: 'Vendor tenang.', culture: 'Dewasa.' },
+                        winning: { rating: 'acceptable', points: 6, factory: 'Vendor putus.', culture: 'Arogan.' },
+                        helping: { rating: 'acceptable', points: 8, factory: 'Keluar uang.', culture: 'Solusi instan.' },
+                        learning: { rating: 'suboptimal', points: 5, factory: 'Emosi memuncak.', culture: 'Kaku prosedur.' }
+                    }
+                },
+                EN: {
+                    title: 'Angry Vendor',
+                    problem: 'Local vendor is angry at the loading area due to a 2-hour queue delay.',
+                    choices: {
+                        communicating: { rating: 'optimal', points: 15, factory: 'Vendor calmed.', culture: 'Mature.' },
+                        winning: { rating: 'acceptable', points: 6, factory: 'Vendor quit.', culture: 'Arrogant.' },
+                        helping: { rating: 'acceptable', points: 8, factory: 'Extra costs.', culture: 'Instant fix.' },
+                        learning: { rating: 'suboptimal', points: 5, factory: 'Tensions peak.', culture: 'Rigid rules.' }
+                    }
+                }
+            }
+        ];
+
+        // --- 3. STATE & AUDIO SYSTEM ---
+        let state = {
+            lang: 'ID',
+            score: 0,
+            activeId: null,
+            filter: 'all',
+            completed: {},
+            timerSeconds: 0,
+            timerInterval: null,
+            timerRunning: false
+        };
+
+        let audioCtx = null;
+        function initAudio() {
+            try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { }
+        }
+        function playTone(type) {
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+            if (type === 'optimal') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, now); osc.frequency.setValueAtTime(659.25, now + 0.1); osc.frequency.setValueAtTime(783.99, now + 0.2);
+                gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                osc.start(now); osc.stop(now + 0.5);
+            } else if (type === 'acceptable') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(440, now); osc.frequency.setValueAtTime(554.37, now + 0.15);
+                gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.start(now); osc.stop(now + 0.35);
+            } else if (type === 'suboptimal') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, now); osc.frequency.setValueAtTime(180, now + 0.15);
+                gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now); osc.stop(now + 0.4);
+            }
+        }
+
+        // --- 4. APP LOGIC ---
+        function setLang(langCode) {
+            state.lang = langCode;
+
+            // Update Buttons
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.innerText === langCode);
+            });
+
+            // Update UI Strings
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (i18n[langCode][key]) el.innerHTML = i18n[langCode][key];
+            });
+            document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+                const key = el.getAttribute('data-i18n-ph');
+                if (i18n[langCode][key]) el.placeholder = i18n[langCode][key];
+            });
+
+            // Re-render active dynamic content
+            renderDeck();
+            if (state.activeId) selectScenario(state.activeId, true);
+            renderDebrief();
+        }
+
+        // --- SCANNER SIMULATION ENGINE ---
+        function executeScan() {
+            const input = document.getElementById('scan-code-input');
+            const raw = input.value.trim().toUpperCase();
+            const errBox = document.getElementById('scan-error-msg');
+
+            if (!raw) {
+                showScanError(i18n[state.lang].invalidCodeMsg);
+                return;
+            }
+
+            const matched = SCENARIOS.find(s => s.id === raw);
+            if (matched) {
+                errBox.style.display = 'none';
+                input.value = '';
+                initAudio();
+                playTone('optimal');
+                selectScenario(matched.id);
+            } else {
+                showScanError(i18n[state.lang].invalidCodeMsg);
+            }
+        }
+
+        function quickScan(code) {
+            document.getElementById('scan-code-input').value = code;
+            executeScan();
+        }
+
+        function showScanError(msg) {
+            const errBox = document.getElementById('scan-error-msg');
+            document.getElementById('scan-error-text').innerText = msg;
+            errBox.style.display = 'flex';
+            initAudio();
+            playTone('suboptimal');
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(`screen-${screenId}`).classList.add('active');
+            if (screenId === 'debrief') renderDebrief();
+        }
+
+        function filterDeck(cat) {
+            state.filter = cat;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            renderDeck();
+        }
+
+        function getCatDetails(cat) {
+            const map = {
+                'winning': { name: 'Winning', badge: 'cat-winning', icon: 'icon-trophy' },
+                'learning': { name: 'Learning', badge: 'cat-learning', icon: 'icon-book' },
+                'helping': { name: 'Helping', badge: 'cat-helping', icon: 'icon-hands' },
+                'communicating': { name: 'Communicating', badge: 'cat-communicating', icon: 'icon-chat' }
+            };
+            return map[cat];
+        }
+
+        function renderDeck() {
+            const grid = document.getElementById('scenarios-grid');
+            grid.innerHTML = '';
+
+            const filtered = SCENARIOS.filter(s => state.filter === 'all' || s.category === state.filter);
+
+            filtered.forEach(s => {
+                const isDone = state.completed[s.id];
+                const content = s[state.lang];
+                const catD = getCatDetails(s.category);
+
+                const div = document.createElement('div');
+                div.className = `scenario-item ${isDone ? 'done' : ''}`;
+                div.onclick = () => selectScenario(s.id);
+
+                div.innerHTML = `
+                    <div class="scenario-left">
+                        <div class="scenario-icon">
+                            ${isDone ? '<svg class="icon"><use href="#icon-check"></use></svg>' : `<svg class="icon icon-sm"><use href="#${catD.icon}"></use></svg>`}
+                        </div>
+                        <div class="scenario-details">
+                            <span class="cat-badge ${catD.badge}">${catD.name}</span>
+                            <span style="font-family: monospace; font-size: 11px; margin-left: 4px; color: var(--text-muted)">${s.id}</span>
+                            <h4>${content.title}</h4>
+                        </div>
+                    </div>
+                    <div>
+                        ${isDone
+                        ? `<div style="font-weight: 800; color: var(--success-color); font-size: 14px;">+${isDone.points}</div>`
+                        : `<svg class="icon" style="color: var(--border-color)"><use href="#icon-arrow-right"></use></svg>`}
+                    </div>
+                `;
+                grid.appendChild(div);
+            });
+
+            const doneCount = Object.keys(state.completed).length;
+            const completedText = i18n[state.lang].completed;
+            document.getElementById('completed-badge').innerHTML = `${doneCount}/8 ${completedText}`;
+        }
+
+        function selectScenario(id, isLangChange = false) {
+            const s = SCENARIOS.find(x => x.id === id);
+            if (!s) return;
+            state.activeId = id;
+
+            const content = s[state.lang];
+            const catD = getCatDetails(s.category);
+
+            document.getElementById('active-card-code').innerText = s.id;
+            document.getElementById('active-card-title').innerText = content.title;
+            document.getElementById('active-card-problem').innerText = content.problem;
+
+            const focusText = i18n[state.lang].focus;
+            document.getElementById('active-card-category').className = `cat-badge ${catD.badge}`;
+            document.getElementById('active-card-category').innerHTML = `${focusText} ${catD.name}`;
+
+            if (!isLangChange) resetTimer();
+            if (!isLangChange) showScreen('decision');
+        }
+
+        // --- STOPWATCH LOGIC ---
+        function toggleTimer() {
+            const icon = document.getElementById('timer-icon');
+            const btn = document.getElementById('timer-play-btn');
+
+            if (state.timerRunning) {
+                // Pause
+                clearInterval(state.timerInterval);
+                state.timerRunning = false;
+                icon.innerHTML = '<use href="#icon-play"></use>';
+                btn.classList.replace('btn-pause', 'btn-play');
+            } else {
+                // Play
+                initAudio();
+                state.timerRunning = true;
+                icon.innerHTML = '<use href="#icon-pause"></use>';
+                btn.classList.replace('btn-play', 'btn-pause');
+
+                state.timerInterval = setInterval(() => {
+                    state.timerSeconds++;
+                    updateTimerDisplay();
+                }, 1000);
+            }
+        }
+        function resetTimer() {
+            clearInterval(state.timerInterval);
+            state.timerRunning = false;
+            state.timerSeconds = 0;
+            updateTimerDisplay();
+            document.getElementById('timer-icon').innerHTML = '<use href="#icon-play"></use>';
+            document.getElementById('timer-play-btn').classList.replace('btn-pause', 'btn-play');
+        }
+        function updateTimerDisplay() {
+            const mins = Math.floor(state.timerSeconds / 60);
+            const secs = state.timerSeconds % 60;
+            document.getElementById('timer-display').innerText =
+                `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function submitDecision(choiceKey) {
+            if (state.timerRunning) toggleTimer(); // pause timer
+
+            const s = SCENARIOS.find(x => x.id === state.activeId);
+            const choiceData = s[state.lang].choices[choiceKey];
+
+            // Score tracking
+            const prev = state.completed[s.id];
+            if (prev) state.score -= prev.points;
+
+            state.completed[s.id] = { choice: choiceKey, points: choiceData.points };
+            state.score += choiceData.points;
+
+            document.getElementById('header-score').innerText = state.score;
+
+            // Build Feedback Screen
+            const banner = document.getElementById('feedback-banner');
+            const iconContainer = document.getElementById('feedback-icon');
+            const ratingLabel = document.getElementById('feedback-rating-label');
+            const ptsBadge = document.getElementById('feedback-pts-badge');
+
+            banner.className = `feedback-banner feedback-${choiceData.rating}`;
+            ptsBadge.innerText = `+${choiceData.points}`;
+
+            const langDict = i18n[state.lang];
+
+            if (choiceData.rating === 'optimal') {
+                iconContainer.innerHTML = '<svg class="icon icon-xl"><use href="#icon-check"></use></svg>';
+                ratingLabel.innerText = langDict.optimal;
+                playTone('optimal');
+            } else if (choiceData.rating === 'acceptable') {
+                iconContainer.innerHTML = '<svg class="icon icon-xl"><use href="#icon-warn"></use></svg>';
+                ratingLabel.innerText = langDict.acceptable;
+                playTone('acceptable');
+            } else {
+                iconContainer.innerHTML = '<svg class="icon icon-xl"><use href="#icon-cross"></use></svg>';
+                ratingLabel.innerText = langDict.suboptimal;
+                playTone('suboptimal');
+            }
+
+            document.getElementById('feedback-impact-factory').innerText = choiceData.factory;
+            document.getElementById('feedback-impact-culture').innerText = choiceData.culture;
+
+            renderDeck();
+            showScreen('feedback');
+        }
+
+        function renderDebrief() {
+            document.getElementById('debrief-total-score').innerHTML = `${state.score} <span data-i18n="pts" style="font-size: 20px;">${i18n[state.lang].pts}</span>`;
+
+            const counts = { winning: 0, learning: 0, helping: 0, communicating: 0 };
+            let totalDone = 0;
+
+            Object.values(state.completed).forEach(item => {
+                if (counts[item.choice] !== undefined) {
+                    counts[item.choice]++;
+                    totalDone++;
+                }
+            });
+
+            // Update Pure CSS Bar Chart
+            const maxVal = Math.max(...Object.values(counts), 1); // Avoid div by 0
+
+            ['winning', 'learning', 'helping', 'communicating'].forEach(cat => {
+                const bar = document.getElementById(`bar-${cat}`);
+                const val = counts[cat];
+                const pct = (val / totalDone) * 100 || 0;
+                bar.style.width = `${pct}%`;
+                bar.innerText = val > 0 ? val : '';
+            });
+
+            // Dynamic Questions based on language and data
+            const qList = document.getElementById('debrief-questions-list');
+            qList.innerHTML = '';
+
+            const langDict = i18n[state.lang];
+            const questions = [];
+
+            if (totalDone === 0) {
+                questions.push(langDict.emptyReflection);
+            } else {
+                if (counts.winning > counts.learning) questions.push(langDict.q1);
+                if (counts.helping > 0) questions.push(langDict.q2);
+                if (counts.communicating === 0) questions.push(langDict.q3);
+                questions.push(langDict.q4);
+                questions.push(langDict.q5);
+            }
+
+            questions.forEach(q => {
+                const div = document.createElement('div');
+                div.className = 'reflection-item';
+                div.innerHTML = `<svg class="icon"><use href="#icon-chat"></use></svg><p>${q}</p>`;
+                qList.appendChild(div);
+            });
+        }
+
+        function resetFullSession() {
+            if (confirm(state.lang === 'ID' ? 'Yakin ingin mereset sesi ini?' : 'Are you sure you want to reset the session?')) {
+                state.score = 0;
+                state.completed = {};
+                state.activeId = null;
+                document.getElementById('header-score').innerText = 0;
+                resetTimer();
+                renderDeck();
+                showScreen('scan');
+            }
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            setLang('ID'); // Default lang
+        });
+
+    </script>
+</body>
+
+</html>
